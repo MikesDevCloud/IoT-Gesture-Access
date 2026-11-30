@@ -13,3 +13,6 @@ atlassian-ide-plugin.xml
 
 *.ipynb
 .ipynb_checkpoints/
+
+# Hand samples saved by pin_lock.ipynb for tuning
+captures/

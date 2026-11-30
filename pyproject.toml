@@ -8,6 +8,8 @@ dependencies = [
     "annotated-types>=0.8.0",
     "jupyter>=1.1.1",
     "jupytext>=1.19.6",
+    "mediapipe>=1.2.2",
+    "opencv-python==4.13.0.92",
     "paho-mqtt>=2.1.0",
     "pydantic>=2.14.3",
 ]

@@ -107,12 +107,10 @@ Then install an MQTT dashboard app on your phone, point it at the broker's IP ad
 
 Each step produces something that runs, so you can test it before moving on.
 
-1. **Hardware check on the PYNQ-Z2:** boot the board, open its Jupyter, grab a camera frame with OpenCV, show text on the OLED and make the buzzer beep. Do this first, because hardware problems take the longest to fix.
 2. **Simulated locks (laptop only):** write a `Lock` class with the states `locked`, `unlocked` and `lockdown`, a code, a failed-attempt counter and an event log. Connect it to the topics in [Simulated locks and MQTT](#simulated-locks-and-mqtt) and create 3 to 4 instances. Test them from the phone dashboard.
 3. **Gesture recognition (laptop first):** count fingers (0 to 5) with OpenCV using skin segmentation, contour, convex hull and convexity defects. Add the "held stable for about one second" debounce, and save labelled images as you go for the classifier and the analysis.
 4. **Controller state machine:** idle → select lock → enter 4 digits → check → result. Gestures drive MQTT commands to the locks. Use a mocked OLED and buzzer on the laptop, then run it on the board.
 5. **Extras:** SW0 admin mode, SW1 lockdown for all locks, lockout logic, phone alerts and remote unlock.
-6. **Analysis and modelling:** train the `scikit-learn` classifier, compare it with the OpenCV method, plot accuracy against image brightness and analyse the lock logs.
 7. **Report and demo:** write the report as you go, and record the backup video once the demo works.
 
 ### 4. Splitting the work
