@@ -33,13 +33,16 @@ Each simulated lock is a small Python client with the states `locked`, `unlocked
 
 | Topic                                  | Direction                    | Content                                                         |
 | -------------------------------------- | ---------------------------- | --------------------------------------------------------------- |
-| `gestureaccess/locks/<lock_id>/cmd`    | controller / phone → lock    | `unlock`, `lock`, `lockdown`, `set_code`                        |
+| `gestureaccess/locks/<lock_id>/cmd`    | controller / phone → lock    | `code 1234`, `unlock`, `lock`, `lockdown [on\|off]`, `set_code 1234` |
+| `gestureaccess/locks/all/cmd`          | controller / phone → all locks | same commands, received by every lock                         |
 | `gestureaccess/locks/<lock_id>/state`  | lock → everyone (retained)   | current state, last change and failed attempt count             |
 | `gestureaccess/locks/<lock_id>/event`  | lock → everyone              | access granted, access denied, lockout started, remote override |
 | `gestureaccess/controller/status`      | controller → everyone        | selected lock, recognition result, gesture confidence           |
 | `gestureaccess/alerts`                 | controller / locks → phone   | brute-force and lockout notifications                           |
 
 The phone (an MQTT dashboard app) subscribes to all lock states and can send commands to any individual lock or to all of them.
+
+Commands can be plain text (`set_code 1234`) or JSON (`{"cmd": "set_code", "value": "1234"}`). `lockdown` without a value toggles. Each lock sets a retained `offline` state as its last will, so the dashboard shows when a lock drops.
 
 ## How the project meets the requirements
 
@@ -80,19 +83,14 @@ Always open and save the notebook through this Jupyter instance. Jupytext then k
 
 ### 2. MQTT broker
 
-Install and start Mosquitto on your laptop (or on the board):
+Install Mosquitto on your laptop and start it with the project's config:
 
 ```
 brew install mosquitto
-mosquitto -c /opt/homebrew/etc/mosquitto/mosquitto.conf
+mosquitto -c mosquitto.conf -v
 ```
 
-Mosquitto 2.x only accepts local connections by default. For the board and the phone to connect over the lab network, add this to the config file:
-
-```
-listener 1883
-allow_anonymous true
-```
+Mosquitto 2.x only accepts local connections by default. `mosquitto.conf` opens port 1883 to the lab network so the board and the phone can connect. In the notebook's setup cell, set `BROKER_HOST` to the laptop's IP.
 
 Check it works with two terminals:
 
