@@ -70,14 +70,14 @@ Commands are plain text, for example `set_code 1234`. Each lock sets a retained 
 
 ### 1. Development environment
 
-The project uses [uv](https://docs.astral.sh/uv/) for dependencies. The notebook is paired with a plain-text script through jupytext (`jupytext.toml`), so only `gesture_access.py` is committed to git and `*.ipynb` is ignored.
+The project uses [uv](https://docs.astral.sh/uv/) for dependencies. The notebook is paired with a plain-text script through jupytext (`jupytext.toml`), so only `Notebook_Gesture_Access_Control_Vidal_Heras.py` is committed to git and `*.ipynb` is ignored.
 
 ```
 uv sync
 uv run jupyter lab
 ```
 
-Always open and save the notebook through this Jupyter instance. Jupytext then keeps `gesture_access.ipynb` and `gesture_access.py` in sync on every save. If Jupyter complains that one file is more recent than the other, sync them with `uv run jupytext --sync gesture_access.ipynb`. Commit the `.py` file, never the `.ipynb`.
+Always open and save the notebook through this Jupyter instance. Jupytext then keeps `Notebook_Gesture_Access_Control_Vidal_Heras.ipynb` and `Notebook_Gesture_Access_Control_Vidal_Heras.py` in sync on every save. If Jupyter complains that one file is more recent than the other, sync them with `uv run jupytext --sync Notebook_Gesture_Access_Control_Vidal_Heras.ipynb`. Commit the `.py` file, never the `.ipynb`.
 
 > `pyproject.toml` pins a recent Python for the laptop environment. The PYNQ-Z2 image ships its own, older Python, so check that the code you write runs on both before relying on newer language features.
 
@@ -107,7 +107,7 @@ The notebook saves every run in `data/mqtt_log.csv`. The analysis uses `data/boa
 
 ### 4. Evaluating the finger counter
 
-`pin_lock.py` saves labelled hand photos to `data/captures/` (press 0 to 5 in the video window). `scripts/evaluate_counter.py` runs the counter of the central notebook on them and writes `data/recognition.csv`, which the last section of the notebook analyses.
+`scripts/pin_lock.py` saves labelled hand photos to `data/captures/` (press 0 to 5 in the video window). `scripts/evaluate_counter.py` runs the counter of the central notebook on them and writes `data/recognition.csv`, which the last section of the notebook analyses.
 
 ```
 uv run python scripts/evaluate_counter.py
@@ -116,10 +116,10 @@ uv run python scripts/evaluate_counter.py
 ## Project structure
 
 ```
-gesture_access.py    central notebook (paired with gesture_access.ipynb)
-pin_lock.py          collects labelled hand photos for the modelling
+Notebook_Gesture_Access_Control_Vidal_Heras.py
+                     central notebook (paired with the .ipynb of the same name)
 mosquitto.conf       broker settings
 data/                MQTT logs and recognition results (CSV)
-scripts/             evaluation of the finger counter
-docs/                report (REPORT.md, REPORT.pdf), figures, presentation, course guide
+scripts/             pin_lock (collects labelled hand photos), evaluation of the finger counter
+docs/                report (.md and .pdf), figures, presentation, course guide
 ```

@@ -39,6 +39,9 @@ import os
 import time
 from contextlib import closing
 
+if os.path.basename(os.getcwd()) == "scripts":
+    os.chdir("..")  # the photos go to data/ in the repo root
+
 import cv2
 import numpy as np
 

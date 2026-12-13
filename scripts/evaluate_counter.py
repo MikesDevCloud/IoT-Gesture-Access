@@ -25,7 +25,7 @@ NOISE = 3  # sensor noise added after scaling, std. dev. in grey levels
 
 def load_counter():
     """ Run only the gesture recognition cell of the notebook. """
-    with open("gesture_access.py") as f:
+    with open("Notebook_Gesture_Access_Control_Vidal_Heras.py") as f:
         src = f.read()
     ns = {"cv2": cv2, "np": np}
     exec(src[src.index("# ## Gesture recognition"):src.index("# ## Camera\n")], ns)

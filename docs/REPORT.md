@@ -40,7 +40,7 @@ We decided to simulate the locks, because we wanted to concentrate on the gestur
 | a) Two sensors/actuators | Grove OLED display and Grove buzzer |
 | b) Switches | SW0 for admin mode, SW1 for lockdown of all locks |
 | c) Libraries, OpenCV mandatory | OpenCV and NumPy to count fingers, paho-mqtt for MQTT, Matplotlib for the graphs |
-| d) Central notebook | `gesture_access.ipynb`, from setup to data analysis |
+| d) Central notebook | `Notebook_Gesture_Access_Control_Vidal_Heras.ipynb`, from setup to data analysis |
 | e) Data collection, analysis and modelling | Log of all MQTT messages, test with 49 labelled photos, logistic regression |
 | f) Remote interaction | Locks can be monitored and controlled from a phone over MQTT |
 

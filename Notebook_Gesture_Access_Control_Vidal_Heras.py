@@ -231,7 +231,7 @@ locks = {lock_id: Lock(lock_id, code) for lock_id, code in LOCK_CODES.items()}
 
 # %% [markdown]
 # ## Gesture recognition
-# We use classic OpenCV, because MediaPipe can't be installed on the board.
+# We use classic OpenCV.
 #
 # 1. **Find the skin:** a pixel is skin if its share of red, R / (R + G), is higher than everywhere in
 #    the empty box. This cut-off is measured at the start.
@@ -320,7 +320,6 @@ def open_camera():
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
     cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)  # always use the newest frame
     return cap
-
 
 def read_frame(cap):
     ok, frame = cap.read()
@@ -743,7 +742,7 @@ plt.show()
 
 # %% [markdown]
 # ## How good is the finger counter?
-# We took 49 photos of a hand with the USB camera (`pin_lock.py`) and wrote down how many fingers it
+# We took 49 photos of a hand with the USB camera (`scripts/pin_lock.py`) and wrote down how many fingers it
 # really shows. `scripts/evaluate_counter.py` runs our finger counter on these photos.
 
 # %%
@@ -912,3 +911,5 @@ axes[0].legend(loc="lower right")
 fig.suptitle("When is the finger count correct? (simulated light)")
 plt.tight_layout()
 plt.show()
+
+# %%
