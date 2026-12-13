@@ -94,7 +94,7 @@ class OpenCVCounter(Resource):
     """Counts fingers with classic OpenCV, so it also runs on the PYNQ-Z2.
 
     1. Skin mask: pixels in the `roi` box (fractions of the frame: left, top, right, bottom) that
-       are redder (Cr channel of YCrCb) than anything in the empty box. That cut-off is measured
+       have a larger share of red than anything in the empty box. That cut-off is measured
        during the first `calibration_frames` frames, so keep your hand AND your face out of the box
        until the "Keep the box empty" message disappears.
     2. The largest blob is the hand. The palm centre is the point deepest inside it, and the palm
@@ -103,15 +103,15 @@ class OpenCVCounter(Resource):
        outside it, ignoring the wrist below the palm. Raised fingers stick out of the circle,
        folded fingers and a fist don't.
 
-    The defaults were tuned on laptop captures (see `save_sample`) and count all of them correctly.
+    The defaults were tuned on laptop captures (see `save_sample`).
     """
 
-    def __init__(self, roi=(0.02, 0.02, 0.45, 0.98), calibration_frames=30, cr_margin=2, cr_floor=140,
+    def __init__(self, roi=(0.02, 0.02, 0.45, 0.98), calibration_frames=30, margin=5, floor=135,
                  min_area=0.01, ring=1.7, min_tip_area=0.15, max_tip_drop=0.8, show_mask=True):
         self.roi = roi
         self.calibration_frames = calibration_frames  # frames used to measure the empty box
-        self.cr_margin = cr_margin  # how much redder than the empty box the hand has to be
-        self.cr_floor = cr_floor  # lowest allowed cut-off, so a grey scene doesn't let everything through
+        self.margin = margin  # how much redder than the empty box the hand has to be
+        self.floor = floor  # lowest allowed cut-off, so a grey scene doesn't let everything through
         self.min_area = min_area  # smallest hand, as a fraction of the box
         self.ring = ring  # radius of the cut-out circle, in palm radii
         self.min_tip_area = min_tip_area  # smallest finger piece, in palm radii squared
@@ -122,17 +122,17 @@ class OpenCVCounter(Resource):
 
     def reset(self):
         """Forget the calibration and measure the empty box again from the next frames."""
-        self.cr_cutoff = None
+        self.cutoff = None
         self._scene_levels = []
         self._last = None  # (box, mask, fingers) of the latest frame, for save_sample
 
     @property
     def calibrating(self):
-        return self.cr_cutoff is None
+        return self.cutoff is None
 
-    def skin_mask(self, cr):
+    def skin_mask(self, red):
         """White where the box is redder than the calibrated cut-off."""
-        mask = cv2.threshold(cr, self.cr_cutoff, 255, cv2.THRESH_BINARY)[1]
+        mask = cv2.threshold(red, self.cutoff, 255, cv2.THRESH_BINARY)[1]
         mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, self._kernel)
         return cv2.morphologyEx(mask, cv2.MORPH_CLOSE, self._kernel, iterations=2)
 
@@ -142,13 +142,13 @@ class OpenCVCounter(Resource):
         x0, y0, x1, y1 = (int(self.roi[0] * w), int(self.roi[1] * h),
                           int(self.roi[2] * w), int(self.roi[3] * h))
         box = frame[y0:y1, x0:x1].copy()  # before anything is drawn on the frame
-        cr = cv2.cvtColor(cv2.GaussianBlur(box, (7, 7), 0), cv2.COLOR_BGR2YCrCb)[:, :, 1]
+        red = self._redness(box)
         fingers, hand, tips = None, None, []
         if self.calibrating:
-            self._calibrate(cr)
-            mask = np.zeros_like(cr)
+            self._calibrate(red)
+            mask = np.zeros_like(red)
         else:
-            mask = self.skin_mask(cr)
+            mask = self.skin_mask(red)
             hand = self._find_hand(mask)
             if hand is not None:
                 tips = self._fingertips(*hand)
@@ -160,7 +160,7 @@ class OpenCVCounter(Resource):
             if self.show_mask:
                 self._draw_mask(frame, mask)
             cv2.rectangle(frame, (x0, y0), (x1, y1), YELLOW, 2)
-            status = "Keep the box empty" if self.calibrating else f"Cr cut-off {self.cr_cutoff}"
+            status = "Keep the box empty" if self.calibrating else f"Cut-off {self.cutoff}"
             cv2.putText(frame, status, (x0 + int(8 * scale), y0 + int(30 * scale)),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.7 * scale, YELLOW, max(1, round(2 * scale)))
             if hand is not None:
@@ -172,25 +172,32 @@ class OpenCVCounter(Resource):
                     cv2.circle(frame, tuple(int(v) for v in p + offset), 7, RED, -1)
         return fingers
 
-    def save_sample(self, label, folder="captures"):
+    def save_sample(self, label, folder="data/captures"):
         """Save the latest box and hand mask as PNGs, named after the true finger count (`label`),
-        the predicted one and the Cr cut-off. Returns the file name prefix, or None while calibrating."""
+        the predicted one and the cut-off. Returns the file name prefix, or None while calibrating."""
         if self.calibrating or self._last is None:
             return None
         box, mask, fingers = self._last
         os.makedirs(folder, exist_ok=True)
         stem = os.path.join(folder, f"true{label}_pred{'none' if fingers is None else fingers}_"
-                                    f"cr{self.cr_cutoff}_{int(time.time() * 1000)}")
+                                    f"cut{self.cutoff}_{int(time.time() * 1000)}")
         cv2.imwrite(stem + "_box.png", box)
         cv2.imwrite(stem + "_mask.png", mask)
         return stem
 
-    def _calibrate(self, cr):
+    @staticmethod
+    def _redness(box):
+        """Share of red in red + green (0-255). Unlike Cr it ignores brightness, so a bright door
+        doesn't look redder than a shaded hand."""
+        _, g, r = cv2.split(cv2.GaussianBlur(box, (7, 7), 0).astype(np.float32))
+        return (255 * r / (r + g + 8)).astype(np.uint8)  # +8 keeps dark noisy pixels low
+
+    def _calibrate(self, red):
         """Measure how red the empty box gets; the hand has to be redder than that."""
-        self._scene_levels.append(np.percentile(cr, 99.9))
+        self._scene_levels.append(np.percentile(red, 99.9))
         if len(self._scene_levels) >= self.calibration_frames:
             level = int(np.median(self._scene_levels))
-            self.cr_cutoff = max(self.cr_floor, level + self.cr_margin)
+            self.cutoff = max(self.floor, level + self.margin)
 
     def _find_hand(self, mask):
         """Return (contour, filled hand mask, palm centre, palm radius) of the largest blob, or None."""
@@ -296,7 +303,7 @@ def finger_stream(counter, camera=0, width=640, height=480, mirror=True):
         cap.release()
 
 
-def run(counter, view, camera=0, width=640, height=480, mirror=True, max_seconds=None):
+def run(counter, view, camera=0, width=640, height=480, mirror=True, max_seconds=None, folder="data/captures"):
     """Live preview: count fingers on every frame and show it on `view` until q/Esc is pressed,
     `max_seconds` pass or the kernel is interrupted. Pressing 0-5 saves a sample labelled with
     that finger count (see `OpenCVCounter.save_sample`)."""
@@ -314,7 +321,7 @@ def run(counter, view, camera=0, width=640, height=480, mirror=True, max_seconds
                 if key in QUIT_KEYS or (max_seconds and now - start > max_seconds):
                     break
                 if ord("0") <= key <= ord("5"):
-                    saved = counter.save_sample(key - ord("0"))
+                    saved = counter.save_sample(key - ord("0"), folder)
                     print(f"Saved {saved}" if saved else "Not saved: still measuring the empty box")
     except KeyboardInterrupt:
         pass  # the notebook's stop button
@@ -334,11 +341,14 @@ def run(counter, view, camera=0, width=640, height=480, mirror=True, max_seconds
 # changed: re-run the cell to measure the empty box again.
 #
 # To collect tuning data, press `0`-`5` in the window while showing that many fingers. Each press
-# saves the box and the hand mask to `captures/`, named with the true and the predicted count.
+# saves the box and the hand mask to `data/captures/<LIGHT>/`, named with the true and the predicted count.
 
 # %%
+CAMERA = 0  # try 1 if the MacBook camera opens instead of the USB camera
+LIGHT = "dim"  # "normal" or "dim"
+
 with OpenCVCounter() as counter, WindowDisplay() as view:
-    run(counter, view, camera=0)
+    run(counter, view, camera=CAMERA, folder=f"data/captures/{LIGHT}")
 
 # %% [markdown]
 # ## Run on the PYNQ-Z2
