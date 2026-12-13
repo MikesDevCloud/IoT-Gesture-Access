@@ -119,8 +119,7 @@ uv run python scripts/evaluate_counter.py
 gesture_access.py    central notebook (paired with gesture_access.ipynb)
 pin_lock.py          collects labelled hand photos for the modelling
 mosquitto.conf       broker settings
-REPORT.md            project report (draft)
 data/                MQTT logs and recognition results (CSV)
 scripts/             evaluation of the finger counter
-docs/                course guide and report figures
+docs/                report (REPORT.md, REPORT.pdf), figures, presentation, course guide
 ```

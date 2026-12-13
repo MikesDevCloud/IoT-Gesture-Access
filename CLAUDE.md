@@ -7,7 +7,7 @@ Gesture access control on a PYNQ-Z2. Fingers shown to the camera select a lock a
 - Edit the notebook through `uv run jupyter lab`. Jupytext keeps `.ipynb` and `.py` in sync.
 - Commit only the `.py` files, never `.ipynb`.
 - Code must also run on the PYNQ-Z2's older Python. Avoid new syntax and packages that won't install on the board.
-- Keep the central notebook in the root. Logs go in `data/`, helper scripts in `scripts/`, the course guide and report figures in `docs/`. The report is `REPORT.md`.
+- Keep the central notebook in the root. Logs go in `data/`, helper scripts in `scripts/`, the course guide and report figures in `docs/`. The report is `docs/REPORT.md`.
 
 ## Commenting style
 

@@ -6,6 +6,27 @@
 - Mikail Vidal
 - Carlos Heras Pardo
 
+## Contents
+
+- [1. Introduction and objectives](#1-introduction-and-objectives)
+- [2. State of the art](#2-state-of-the-art)
+- [3. Methodology](#3-methodology)
+  - [3.1 How we worked](#31-how-we-worked)
+  - [3.2 Challenges and how we solved them](#32-challenges-and-how-we-solved-them)
+- [4. System design](#4-system-design)
+  - [4.1 Architecture](#41-architecture)
+  - [4.2 Counting fingers](#42-counting-fingers)
+  - [4.3 Controller](#43-controller)
+  - [4.4 Locks and MQTT topics](#44-locks-and-mqtt-topics)
+- [5. Results](#5-results)
+  - [5.1 Does the system work as planned?](#51-does-the-system-work-as-planned)
+  - [5.2 How good is the finger counter?](#52-how-good-is-the-finger-counter)
+  - [5.3 What happens if the light changes?](#53-what-happens-if-the-light-changes)
+  - [5.4 Complete system on the board](#54-complete-system-on-the-board)
+- [6. Critical analysis](#6-critical-analysis)
+- [7. Conclusions](#7-conclusions)
+- [References](#references)
+
 ## 1. Introduction and objectives
 
 This project implements gesture access control with a PYNQ-Z2 board. The board counts the fingers being held up in a camera image, sends the code to the lock over MQTT and shows the result on a display and with a buzzer.
@@ -59,7 +80,7 @@ We tested the system in three ways. A script plays finger counts to the controll
 
 The board runs the finger counter, the controller, the logger and the four simulated locks. The broker runs on a laptop (Figure 1). Locks and controller only communicate through the broker, even though they run on the same board. We chose this on purpose, so that a real lock could replace a simulated one without changing the controller.
 
-![Figure 1. System architecture](docs/figures/architecture.png)
+![Figure 1. System architecture](figures/architecture.png)
 
 *Figure 1. System architecture.*
 
@@ -87,7 +108,7 @@ A single frame can be wrong, for example while the hand is still opening. That i
 
 The controller has to know at any time whether it waits for a lock number, a digit or an answer. We therefore built it as a state machine: it is always in exactly one state, and certain events move it to the next one (Figure 2). For example, it goes from "Code" to "Check" after four digits and then waits for the answer of the lock.
 
-![Figure 2. Controller states](docs/figures/controller_states.png)
+![Figure 2. Controller states](figures/controller_states.png)
 
 *Figure 2. States of the controller.*
 
@@ -131,7 +152,7 @@ We also tested what happens if single frames are read incorrectly. For this, a s
 
 It counted 45 of the 49 photos correctly, which is **92%**. With so few photos this number is uncertain: the 95% confidence interval (Wilson method) goes from 81% to 97%. Figure 3 shows which numbers were confused.
 
-![Figure 3. Confusion matrix](docs/figures/confusion_matrix.png)
+![Figure 3. Confusion matrix](figures/confusion_matrix.png)
 
 *Figure 3. Shown and counted fingers. Correct photos are on the diagonal.*
 
@@ -141,13 +162,13 @@ Figure 4 shows the four mistakes. The hand was found correctly each time, so the
 - **Picture 3:** two fingers are so close together that they count as one.
 - **Picture 4:** the thumb hardly sticks out of the circle.
 
-![Figure 4. The four mistakes](docs/figures/misreads.png)
+![Figure 4. The four mistakes](figures/misreads.png)
 
 *Figure 4. The four mistakes. White is the detected hand, orange is the circle that is removed.*
 
 **Choice of the color measure.** Our first version used the Cr channel, which describes how red a pixel is. After it had failed in front of the orange door (Section 3.2), we compared it with the share of red. To make the comparison fair, we used the same photos and gave each measure its best cut-off (Figure 5). The share of red reaches 96%, Cr only 24%, so the decision was clear. The reason is that Cr also depends on brightness: a bright orange door gets a similar value as a hand in the shade. The share of red compares two colors of the same pixel, so the brightness largely cancels out.
 
-![Figure 5. Comparison of the color measures](docs/figures/colour_measures.png)
+![Figure 5. Comparison of the color measures](figures/colour_measures.png)
 
 *Figure 5. Best accuracy of both color measures on the 49 photos.*
 
@@ -155,7 +176,7 @@ Figure 4 shows the four mistakes. The hand was found correctly each time, so the
 
 After our experience with the two cameras, we wanted to know how much the light matters. All our photos were taken in the same light, so we changed the brightness and the amount of red in the photos with the computer. The blue bars in Figure 6 use the cut-off from the start, as our system does. The orange bars use the best cut-off for the new light.
 
-![Figure 6. Changes in light](docs/figures/light_changes.png)
+![Figure 6. Changes in light](figures/light_changes.png)
 
 *Figure 6. Accuracy after simulated changes in light.*
 
@@ -174,7 +195,7 @@ We tested the model with 7-fold cross-validation: it is trained on six sevenths 
 
 We started with the simple model and were not satisfied with it. It can only learn "more is better" or "less is better". In reality, both too much and too little red are bad, and adding the squares makes this possible. We added the product because the changes influence each other: darker and redder light partly cancel out.
 
-![Figure 7. Model](docs/figures/recognition_model.png)
+![Figure 7. Model](figures/recognition_model.png)
 
 *Figure 7. Prediction of the model (line) and measured accuracy (dots) if only one thing changes.*
 
@@ -196,7 +217,7 @@ For the last test, the notebook ran on the PYNQ-Z2 with the USB camera, the disp
 
 The camera read all 17 entries as we showed them. The locks also reacted correctly every time. Figure 8 shows the test over time: after the third wrong code, `cafeteria` was blocked for one minute and rejected the next attempt.
 
-![Figure 8. Attempts over time](docs/figures/attempts.png)
+![Figure 8. Attempts over time](figures/attempts.png)
 
 *Figure 8. Attempts on the board. The grey area is the time in which the lock was blocked.*
 
